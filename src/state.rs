@@ -5,11 +5,18 @@ use std::{fs, io, path::Path, path::PathBuf};
 
 const APP_FOLDER: &str = "GMessagesDesktop";
 
-/// `%LOCALAPPDATA%\GMessagesDesktop` — owned by this app only.
+/// Portable mode: a `data` folder next to the exe holds everything.
+/// Otherwise `%LOCALAPPDATA%\GMessagesDesktop`. Owned by this app only.
 pub fn app_dir() -> PathBuf {
-    dirs::data_local_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join(APP_FOLDER)
+    let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf));
+    app_dir_from(exe_dir.as_deref(), dirs::data_local_dir())
+}
+
+fn app_dir_from(exe_dir: Option<&Path>, local_app_data: Option<PathBuf>) -> PathBuf {
+    if let Some(portable) = exe_dir.map(|d| d.join("data")).filter(|d| d.is_dir()) {
+        return portable;
+    }
+    local_app_data.unwrap_or_else(std::env::temp_dir).join(APP_FOLDER)
 }
 
 /// Private WebView2 profile. Never shared with any installed browser.
@@ -90,7 +97,17 @@ mod tests {
     }
 
     #[test]
-    fn profile_is_in_its_own_folder() {
-        assert!(webview_dir().ends_with(Path::new("GMessagesDesktop").join("webview")));
+    fn installed_mode_uses_local_app_data() {
+        let d = tempfile::tempdir().unwrap();
+        let got = app_dir_from(Some(d.path()), Some(PathBuf::from("LAD")));
+        assert_eq!(got, Path::new("LAD").join("GMessagesDesktop"));
+    }
+
+    #[test]
+    fn portable_mode_uses_data_folder_next_to_exe() {
+        let d = tempfile::tempdir().unwrap();
+        fs::create_dir(d.path().join("data")).unwrap();
+        let got = app_dir_from(Some(d.path()), Some(PathBuf::from("LAD")));
+        assert_eq!(got, d.path().join("data"));
     }
 }
