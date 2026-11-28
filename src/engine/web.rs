@@ -6,6 +6,8 @@ use crate::shell::open_external;
 use tao::{event_loop::EventLoopProxy, window::Window};
 use wry::{NewWindowResponse, PermissionKind, PermissionResponse, WebContext, WebView, WebViewBuilder};
 
+const NO_PASSKEY_JS: &str = include_str!("no_passkey.js");
+
 pub struct WebEngine {
     view: WebView,
 }
@@ -29,6 +31,8 @@ pub fn build(
     let title_proxy = proxy.clone();
     let view = WebViewBuilder::new_with_web_context(ctx)
         .with_url(policy::START_URL)
+        // No passkeys: Google sign-in falls back to password / phone prompt.
+        .with_initialization_script(NO_PASSKEY_JS)
         // Page-driven navigation: only allowed hosts; never auto-open a browser.
         .with_navigation_handler(|url| policy::decide(&url) == NavDecision::InApp)
         // target=_blank / window.open — this is what a clicked link in a text does.

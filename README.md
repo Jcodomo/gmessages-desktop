@@ -10,6 +10,7 @@ browser profile you have installed.
 - Locked down: only Google Messages and Google sign-in load inside the app.
   Links you click in a conversation open in your default browser; nothing else is
   allowed to navigate away or launch a browser on its own
+- No passkeys: the app hides passkey support, so Google sign-in uses your password or phone prompt
 - Notifications for new texts; tray icon with an unread dot and count
 - Closing the window keeps it in the tray (right-click → Show / Reload / Quit)
 - Only one copy runs; launching again brings the window back
